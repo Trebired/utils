@@ -1,5 +1,6 @@
 import { clampPercent } from "./numbers.js";
 import { toTrimmedString } from "./text.js";
+import { resolveLocale } from "./time.js";
 
 function countLabel(
   count: unknown,
@@ -16,7 +17,7 @@ function countLabel(
 
 type FormatCountOptions = {
   fallback?: string;
-  locale?: false | string;
+  locale?: string;
   round?: boolean;
 };
 
@@ -25,15 +26,22 @@ function formatCount(value: unknown, options: FormatCountOptions = {}): string {
   if (!Number.isFinite(raw)) return toTrimmedString(options.fallback, "0");
 
   const count = Math.max(0, options.round === true ? Math.round(raw) : raw);
-  if (options.locale === false) return String(count);
+  return count.toLocaleString(resolveLocale(options.locale));
+}
 
-  return count.toLocaleString(toTrimmedString(options.locale, "en-US"));
+function localizedFixed(num: number, decimals: number, locale: unknown, trim = false): string {
+  return new Intl.NumberFormat(resolveLocale(locale), {
+      maximumFractionDigits: decimals,
+      minimumFractionDigits: trim ? 0 : decimals,
+      useGrouping: false,
+  }).format(num);
 }
 
 type FormatPercentOptions = {
   clamp?: boolean;
   decimals?: number;
   fallback?: string;
+  locale?: string;
   round?: boolean;
   suffix?: string;
   trim?: boolean;
@@ -48,22 +56,20 @@ function formatPercent(
   if (options.clamp === true) num = clampPercent(num);
 
   const suffix = toTrimmedString(options.suffix, "%");
-  if (options.round === true) return `${Math.round(num)}${suffix}`;
+  if (options.round === true) return `${localizedFixed(Math.round(num), 0, options.locale)}${suffix}`;
 
   const rawDecimals = Number(options.decimals);
   const decimals = Number.isInteger(rawDecimals)
   ? Math.max(0, Math.min(20, rawDecimals))
   : 1;
-  const formatted = num.toFixed(decimals);
-  const text =
-  options.trim === true ? formatted.replace(/\.?0+$/u, "") : formatted;
-  return `${text}${suffix}`;
+  return `${localizedFixed(num, decimals, options.locale, options.trim === true)}${suffix}`;
 }
 
 type FormatTemperatureOptions = {
   bounded?: boolean;
   decimals?: number;
   fallback?: string;
+  locale?: string;
   suffix?: string;
 };
 
@@ -80,7 +86,7 @@ function formatTemperature(
   const decimals = Number.isInteger(rawDecimals)
   ? Math.max(0, Math.min(20, rawDecimals))
   : 1;
-  return `${num.toFixed(decimals)}${toTrimmedString(options.suffix, "\u00b0C")}`;
+  return `${localizedFixed(num, decimals, options.locale)}${toTrimmedString(options.suffix, "\u00b0C")}`;
 }
 
 function formatRemainingDuration(value: unknown): string {
@@ -102,6 +108,7 @@ function formatRemainingDuration(value: unknown): string {
 type FormatBytesOptions = {
   fallback?: string;
   invalid?: "fallback" | "zero";
+  locale?: string;
   negative?: "fallback" | "signed" | "zero";
   precision?: "compact" | "upload" | "wide";
   trim?: boolean;
@@ -166,15 +173,14 @@ function formatByteValue(num: number, options: FormatBytesOptions): string {
     unitIndex,
     options.precision || "compact",
   );
-  const formatted = size.toFixed(precision);
-  const normalized =
-  options.trim === true ? formatted.replace(/\.?0+$/u, "") : formatted;
+  const normalized = localizedFixed(size, precision, options.locale, options.trim === true);
   return `${num < 0 ? "-" : ""}${normalized} ${units[unitIndex] || ""}`.trim();
 }
 
-function formatCompactBytes(value: unknown): string {
+function formatCompactBytes(value: unknown, options: { locale?: string } = {}): string {
   return formatBytes(value, {
       invalid: "zero",
+      locale: options.locale,
       negative: "signed",
       units: COMPACT_BYTE_UNITS,
   });

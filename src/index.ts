@@ -151,6 +151,8 @@ export {
   isoOrEmpty,
   monotonicMs,
   normalizeLocale,
+  resolveLocale,
+  withRenderLocale,
   now,
   nowDate,
   nowIso,

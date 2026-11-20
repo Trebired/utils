@@ -2,6 +2,10 @@
 
 All notable package changes are documented here.
 
+## 0.9.10
+
+- Every formatter uses a locale. `time()` builds relative times (`rel_short`, `rel_long`) with `Intl.RelativeTimeFormat`, so they follow the language's grammar ("před 5 dny", "včera", "vor 5 Tagen") instead of always printing English. `formatCount`, `formatPercent`, `formatTemperature`, `formatBytes`, `formatCompactBytes` and `formatClockTimeLabel` take `locale` and format numbers with that language's decimal and grouping separators. The locale is the one passed, then the language of the server render in progress, then the page's `lang`, then English; there is no way to turn it off, and `formatCount` no longer accepts `locale: false`. `resolveLocale` is exported for code that needs the same choice, and `withRenderLocale(locale, render)` sets the language for a synchronous server render, which `@trebired/frontend` does for every page it renders.
+
 ## 0.9.9
 
 - `requestCookies` parses the `Cookie` header when the request carries no `cookies` object. Before, it returned an empty object unless the app had installed a cookie parser, so a package reading a cookie through it silently saw nothing in an app without one. A parsed `cookies` object still wins, and the first value of a repeated name is kept.

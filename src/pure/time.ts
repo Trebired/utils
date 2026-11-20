@@ -130,9 +130,9 @@ function time(
 
   switch (style) {
     case "rel_short":
-    return formatRelative(date, "short");
+    return formatRelative(date, "narrow", opts.locale);
     case "rel_long":
-    return formatRelative(date, "long");
+    return formatRelative(date, "long", opts.locale);
     case "abs_date":
     return formatAbsolute(date, { ...opts, withTime: false });
     case "abs_month_year":
@@ -146,8 +146,32 @@ function time(
     case "iso":
     return formatISO(date, opts.tz);
     default:
-    return formatRelative(date, "short");
+    return formatRelative(date, "narrow", opts.locale);
   }
+}
+
+const RENDER_LOCALE_KEY = Symbol.for ("trebired.utils.render_locale");
+
+function renderLocaleHolder(): { current: unknown } {
+  const scope = globalThis as Record<symbol, {current:unknown}|undefined>;
+  const holder = scope[RENDER_LOCALE_KEY] || { current: undefined };
+  scope[RENDER_LOCALE_KEY] = holder;
+  return holder;
+}
+
+function withRenderLocale<T>(locale: unknown, render: () => T): T {
+  const holder = renderLocaleHolder();
+  const previous = holder.current;
+  holder.current = locale;
+  try {
+    return render();
+  } finally {
+    holder.current = previous;
+  }
+}
+
+function resolveLocale(locale: unknown): string {
+  return normalizeLocale(locale) || normalizeLocale(renderLocaleHolder().current) || normalizeLocale(browserLocale()) || "en";
 }
 
 function browserLocale(): string | undefined {
@@ -167,51 +191,36 @@ function formatAbsoluteDateTimeLabel(
   return String(
     time(raw, "abs_datetime", {
         fallback: nextFallback,
-        locale: Object.prototype.hasOwnProperty.call(options, "locale")
-        ? options.locale
-        : browserLocale(),
+        locale: options.locale,
     }) || nextFallback,
   );
 }
 
-function formatClockTimeLabel(value: unknown, fallback = ""): string {
+function formatClockTimeLabel(value: unknown, fallback = "", options: { locale?: unknown } = {}): string {
   const raw = String(value ?? "").trim();
   if (!raw) return fallback;
   try {
-    const text = new Date(raw).toLocaleTimeString();
+    const text = new Date(raw).toLocaleTimeString(resolveLocale(options.locale));
     return text || fallback;
   } catch {
     return fallback;
   }
 }
 
-function formatRelative(date: Date, mode: "short" | "long"): string {
-  const nowDate = new Date();
-  let diffSec = Math.floor((nowDate.getTime() - date.getTime()) / 1000);
-  const future = diffSec < 0;
-  diffSec = Math.abs(diffSec);
+const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+  ["year", 31_104_000],
+  ["month", 2_592_000],
+  ["day", 86_400],
+  ["hour", 3_600],
+  ["minute", 60],
+  ["second", 1],
+];
 
-  const table: Array<[string, number, string]> = [
-    ["year", 31_104_000, "y"],
-    ["month", 2_592_000, "mo"],
-    ["day", 86_400, "d"],
-    ["hour", 3_600, "h"],
-    ["minute", 60, "m"],
-    ["second", 1, "s"],
-  ];
-
-  for (const [label, unit, short] of table) {
-    if (diffSec >= unit || label === "second") {
-      const val = Math.floor(diffSec / unit);
-      if (mode === "short") return future ? `in ${val}${short}` : `${val}${short}`;
-      const suffix = val === 1 ? "" : "s";
-      return future
-      ? `in ${val} ${label}${suffix}`
-      : `${val} ${label}${suffix} ago`;
-    }
-  }
-
-  return "";
+function formatRelative(date: Date, style: "narrow" | "long", locale: unknown): string {
+  const diffSec = Math.floor((date.getTime() - Date.now()) / 1000);
+  const [unit, size] = RELATIVE_UNITS.find(([, seconds]) => Math.abs(diffSec) >= seconds) ?? ["second", 1];
+  const value = Math.trunc(diffSec / size);
+  return new Intl.RelativeTimeFormat(resolveLocale(locale), { numeric: "auto", style }).format(value, unit);
 }
 
 function formatAbsolute(
@@ -288,17 +297,14 @@ function formatIntl(
   locale: unknown,
   opts: Intl.DateTimeFormatOptions,
 ): string {
-  const normalizedLocale = normalizeLocale(locale);
+  const resolvedLocale = resolveLocale(locale);
 
   try {
-    return new Intl.DateTimeFormat(normalizedLocale || undefined, opts).format(date);
+    return new Intl.DateTimeFormat(resolvedLocale, opts).format(date);
   } catch {
     const fallbackOpts = { ...opts };
     delete fallbackOpts.timeZone;
-    return new Intl.DateTimeFormat(
-      normalizedLocale || undefined,
-      fallbackOpts,
-    ).format(date);
+    return new Intl.DateTimeFormat(resolvedLocale, fallbackOpts).format(date);
   }
 }
 
@@ -344,6 +350,8 @@ export {
   isoOrEmpty,
   monotonicMs,
   normalizeLocale,
+  resolveLocale,
+  withRenderLocale,
   now,
   nowDate,
   nowIso,

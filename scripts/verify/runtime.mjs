@@ -19,6 +19,7 @@ function importDist(relativePath) {
 
 function verifyPureHelpers() {
   verifyStringAndNumberHelpers();
+  verifyLocaleFormatting();
   verifyPackageNameHelpers();
   verifyObjectAndRuntimeHelpers();
 }
@@ -28,6 +29,20 @@ function verifyPackageNameHelpers() {
   assert.equal(packageScope("@trebired/logger"), "trebired");
   assert.equal(packageSlug("@trebired/logger"), "logger");
   assert.equal(joinLogGroup("trebired", "logger", "", "init"), "trebired.logger.init");
+}
+
+function verifyLocaleFormatting() {
+  const { formatBytes, formatCount, formatPercent, time, withRenderLocale } = root;
+  const fiveDaysAgo = new Date(Date.now() - 5 * 86_400_000 - 60_000).toISOString();
+  assert.equal(time(fiveDaysAgo, "rel_long", { locale: "en" }), "5 days ago");
+  assert.equal(time(fiveDaysAgo, "rel_long", { locale: "cs" }), "před 5 dny", "relative time uses the locale's grammar");
+  assert.equal(time(new Date(Date.now() - 86_400_000 - 60_000).toISOString(), "rel_long", { locale: "cs" }), "včera");
+  assert.equal(time(fiveDaysAgo, "rel_long"), "5 days ago", "with no locale and no page, English is the fallback");
+  assert.equal(withRenderLocale("cs", () => time(fiveDaysAgo, "rel_long")), "před 5 dny", "a server render's language applies without passing it");
+  assert.equal(time(fiveDaysAgo, "rel_long"), "5 days ago", "the render language is dropped when the render ends");
+  assert.equal(formatCount(1234567, { locale: "cs" }), "1\u00a0234\u00a0567");
+  assert.equal(formatBytes(1536, { locale: "cs" }), "1,5 KB");
+  assert.equal(formatPercent(12.5, { locale: "cs" }), "12,5%");
 }
 
 function verifyStringAndNumberHelpers() {
