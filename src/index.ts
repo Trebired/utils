@@ -28,6 +28,17 @@ export {
   percentGraphRightDetails,
   resolveGraphRoof,
 } from "./pure/graph.js";
+export { appendUsageSeries, archiveUsageSamples, readUsageArchive } from "./pure/usage/archive.js";
+export { pointsAverage, pointsPeak, SERVER_USAGE_WINDOW_MS, seriesPoint, usageEntries, usagePeak, weightedAverage } from "./pure/usage/entries.js";
+export {
+  assessHealth,
+  HEALTH_COMFORT_PERCENT,
+  HEALTH_GOOD_SCORE,
+  HEALTH_SLOW_PORT_MS,
+  HEALTH_WARN_SCORE,
+  healthLevel,
+  healthSummary,
+} from "./pure/usage/health.js";
 export {
   escapeHtml,
   graphUnitAttrs,
@@ -228,6 +239,12 @@ export {
   listenOnConfiguredPort,
   toPortNumber,
 } from "./system/port.js";
+export { createProcessSampler } from "./system/health/sampler.js";
+export { probePort, probePorts } from "./system/health/ports.js";
+export { isProcessAlive, processTreePids, readProcessTable, toPids } from "./system/health/table.js";
+export { createSystemCpuSampler } from "./system/health/cpu.js";
+export { readMemoryInfo } from "./system/health/memory.js";
+export { normalizePciAddress, readNvidiaDevices, readNvidiaProcessMemory } from "./system/health/nvidia.js";
 export {
   assertCompatibleForVersion,
   assertForVersionFirst,
@@ -303,3 +320,20 @@ export type {
   VersionCompatibility,
   VersionParts,
 } from "./version/index.js";
+export type { ArchiveOptions, ArchivePoint, UsageArchive } from "./pure/usage/archive.js";
+export type { SeriesPoint } from "./pure/usage/entries.js";
+export type {
+  HealthAssessment,
+  HealthInput,
+  HealthLevel,
+  HealthLoad,
+  HealthPortCheck,
+  HealthReason,
+  HealthSummary,
+} from "./pure/usage/health.js";
+export type { ProcessGpuItem, ProcessSample, ProcessTarget, SampleOptions } from "./system/health/sampler.js";
+export type { PortProbe, PortProbeOptions } from "./system/health/ports.js";
+export type { ProcessEntry, ProcessTable } from "./system/health/table.js";
+export type { CpuGroup, CpuGroupResolver, CpuUsageItem, SystemCpuSample } from "./system/health/cpu.js";
+export type { MemoryInfo } from "./system/health/memory.js";
+export type { GpuDevice, GpuProcessMemory } from "./system/health/nvidia.js";

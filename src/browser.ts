@@ -28,6 +28,17 @@ export {
   percentGraphRightDetails,
   resolveGraphRoof,
 } from "./pure/graph.js";
+export { appendUsageSeries, archiveUsageSamples, readUsageArchive } from "./pure/usage/archive.js";
+export { pointsAverage, pointsPeak, SERVER_USAGE_WINDOW_MS, seriesPoint, usageEntries, usagePeak, weightedAverage } from "./pure/usage/entries.js";
+export {
+  assessHealth,
+  HEALTH_COMFORT_PERCENT,
+  HEALTH_GOOD_SCORE,
+  HEALTH_SLOW_PORT_MS,
+  HEALTH_WARN_SCORE,
+  healthLevel,
+  healthSummary,
+} from "./pure/usage/health.js";
 export {
   escapeHtml,
   graphUnitAttrs,
@@ -208,3 +219,14 @@ export type {
   VersionCompatibility,
   VersionParts,
 } from "./version/index.js";
+export type { ArchiveOptions, ArchivePoint, UsageArchive } from "./pure/usage/archive.js";
+export type { SeriesPoint } from "./pure/usage/entries.js";
+export type {
+  HealthAssessment,
+  HealthInput,
+  HealthLevel,
+  HealthLoad,
+  HealthPortCheck,
+  HealthReason,
+  HealthSummary,
+} from "./pure/usage/health.js";

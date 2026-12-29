@@ -5,6 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
 import { resolveLogger } from "@package/logger-adapter";
+import { verifyHealth } from "./health.mjs";
 import { verifyPresets } from "./presets.mjs";
 
 const log = resolveLogger({ source: "@trebired/utils" });
@@ -12,6 +13,7 @@ const log = resolveLogger({ source: "@trebired/utils" });
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "trebired-utils-"));
 const root = await importDist("index.js");
+const browser = await importDist("browser.js");
 
 function importDist(relativePath) {
   return import(pathToFileURL(path.join(rootDir, "dist", relativePath)).href);
@@ -51,6 +53,7 @@ function verifyStringAndNumberHelpers() {
     escapeHtml,
     envToken,
     formatBytes,
+    formatPercent,
     formatUtcHourPartitionKey,
     firstString,
     normalizers,
@@ -79,6 +82,9 @@ function verifyStringAndNumberHelpers() {
   assert.equal(envToken("hello-world"), "HELLO_WORLD");
   assert.equal(firstString(["", "next"]), "next");
   assert.equal(formatBytes(1024), "1.0 KB");
+  assert.equal(formatBytes(null), "unknown");
+  assert.equal(formatBytes(undefined, { invalid: "zero" }), "0 B");
+  assert.equal(formatPercent(null), "unknown");
   assert.equal(errorMessage(new Error("failed")), "failed");
   assert.equal(escapeHtml("<tag>"), "&lt;tag&gt;");
   assert.equal(formatUtcHourPartitionKey("2026-08-15T12:34:56.000Z"), "2026-08-15-12-0000");
@@ -277,6 +283,7 @@ async function main() {
   await verifyPackageJsonHelpers();
   verifyVersionHelpers();
   await verifyPresets(root, tempRoot);
+  await verifyHealth(root, browser, rootDir);
   log.info("verify.runtime", "Runtime verification succeeded.");
 }
 

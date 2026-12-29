@@ -51,7 +51,7 @@ function formatPercent(
   value: unknown,
   options: FormatPercentOptions = {},
 ): string {
-  let num = Number(value);
+  let num = value == null || value === "" ? Number.NaN : Number(value);
   if (!Number.isFinite(num)) return toTrimmedString(options.fallback, "unknown");
   if (options.clamp === true) num = clampPercent(num);
 
@@ -133,7 +133,7 @@ function bytePrecision(
 function formatBytes(value: unknown, options: FormatBytesOptions = {}): string {
   const zero = toTrimmedString(options.zero, "0 B");
   const fallback = toTrimmedString(options.fallback, "unknown");
-  const raw = Number(value);
+  const raw = value == null || value === "" ? Number.NaN : Number(value);
   if (!Number.isFinite(raw)) {
     return options.invalid === "zero" ? zero : fallback;
   }
