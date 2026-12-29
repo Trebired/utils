@@ -2,7 +2,7 @@
 
 All notable package changes are documented here.
 
-## Unreleased
+## 0.9.11
 
 - `formatPercent` and `formatBytes` treat a missing value (`null`, `undefined`, an empty string) as unknown and return the fallback (`"unknown"`), or `"0 B"` with `formatBytes(value, { invalid: "zero" })`. Before, a missing value became `0%` or `0 B`, so a page showed zero for something it never measured.
 - Added health sampling, so every app that reports health measures it the same way. `createProcessSampler` measures CPU, memory and GPU memory for whole process trees. `createSystemCpuSampler` reads server CPU from `/proc/stat`, and `readMemoryInfo` reads server memory from `/proc/meminfo`. `readProcessTable`, `processTreePids`, `isProcessAlive`, `toPids`, `readNvidiaDevices`, `readNvidiaProcessMemory` and `normalizePciAddress` expose the steps. Process CPU is the time used since the previous sample of the same key; the first sample returns `null`. Used memory excludes cache the kernel can reclaim. A process's memory is its proportional share (PSS, from `/proc/<pid>/smaps_rollup`), so memory several processes share, such as a database's shared buffers, counts once across the tree instead of once per process; where that file can't be read, the resident size is used. The samplers run on Linux only.
