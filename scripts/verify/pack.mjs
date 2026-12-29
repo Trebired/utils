@@ -30,7 +30,8 @@ function packPackage() {
       ...createNpmOptions(rootDir),
       encoding: "utf8",
   });
-  const [entry] = JSON.parse(output);
+  const packed = JSON.parse(output);
+  const [entry] = Array.isArray(packed) ? packed : Object.values(packed || {});
   if (!entry?.filename) throw new Error("npm pack did not return a tarball filename.");
   return path.join(tempRoot, entry.filename);
 }
